@@ -1,5 +1,5 @@
 [
-  { "id": "P01", "name": "머그컵", "price": 12000 },
-  { "id": "P02", "name": "에코백", "price": 18000 },
-  { "id": "P03", "name": "노트", "price": 5000 }
+  { "id": "P01", "name": "머그컵", "price": 12000, "image": "images/mug.png" },
+  { "id": "P02", "name": "에코백", "price": 18000, "image": "images/ecobag.png" },
+  { "id": "P03", "name": "노트", "price": 5000, "image": "images/note.png" }
 ]

@@ -1,10 +1,5 @@
 const productList = document.querySelector("#product-list");
 const productStatus = document.querySelector("#product-status");
-const productImages = {
-  머그컵: "./images/mug.png",
-  에코백: "./images/eco-bag.png",
-  노트: "./images/notebook.png",
-};
 const wonFormatter = new Intl.NumberFormat("ko-KR");
 
 function createProductCard(product) {
@@ -16,8 +11,8 @@ function createProductCard(product) {
 
   const image = document.createElement("img");
   image.className = "product-image";
-  image.src = productImages[product.name] ?? "";
-  image.alt = `${product.name} 상품 사진`;
+  image.src = product.image;
+  image.alt = product.name;
   visual.append(image);
 
   const info = document.createElement("div");
