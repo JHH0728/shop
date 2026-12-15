@@ -5,6 +5,7 @@ import {
   MIN_QTY,
   removeItem,
   setQuantity,
+  summarize,
 } from "./cart.js";
 
 const productList = document.querySelector("#products");
@@ -12,6 +13,7 @@ const productMessage = document.querySelector("#message");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
 const cartList = document.querySelector("#cart");
+const cartSummary = document.querySelector("#summary");
 const state = { cart: [] };
 const wonFormatter = new Intl.NumberFormat("ko-KR");
 
@@ -58,6 +60,9 @@ function renderProducts(products, addProduct) {
 }
 
 function renderCart(products, update) {
+  const totals = summarize(state.cart, products);
+  cartSummary.textContent = `소계 ${wonFormatter.format(totals.subtotal)}원 · 배송비 ${wonFormatter.format(totals.shipping)}원 · 합계 ${wonFormatter.format(totals.payable)}원`;
+
   if (state.cart.length === 0) {
     const emptyMessage = document.createElement("li");
     emptyMessage.textContent = "장바구니가 비어 있습니다.";
