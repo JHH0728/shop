@@ -1,5 +1,9 @@
+import { filterProducts } from "./search.js";
+
 const productList = document.querySelector("#products");
 const productMessage = document.querySelector("#message");
+const searchInput = document.querySelector("#search");
+const resetButton = document.querySelector("#reset");
 const wonFormatter = new Intl.NumberFormat("ko-KR");
 
 function createProductCard(product) {
@@ -36,6 +40,11 @@ function createProductCard(product) {
   return card;
 }
 
+function renderProducts(products) {
+  const cards = products.map(createProductCard);
+  productList.replaceChildren(...cards);
+}
+
 async function showProducts() {
   try {
     const response = await fetch("./products.json");
@@ -50,21 +59,36 @@ async function showProducts() {
       return;
     }
 
-    const validProducts = products.filter((product) =>
+    const originalProducts = products.filter((product) =>
       product !== null
       && typeof product === "object"
       && Number.isInteger(product.price)
       && product.price >= 0
     );
 
-    if (validProducts.length === 0) {
+    searchInput.addEventListener("input", () => {
+      const filteredProducts = filterProducts(originalProducts, searchInput.value);
+      renderProducts(filteredProducts);
+      productMessage.classList.remove("is-error");
+      productMessage.textContent = filteredProducts.length === 0
+        ? "검색 결과가 없습니다. 검색 초기화를 눌러 전체 상품을 보세요."
+        : "";
+    });
+
+    resetButton.addEventListener("click", () => {
+      searchInput.value = "";
+      productMessage.classList.remove("is-error");
+      productMessage.textContent = "";
+      renderProducts(originalProducts);
+    });
+
+    if (originalProducts.length === 0) {
       productMessage.classList.remove("is-error");
       productMessage.textContent = "등록된 상품이 없습니다.";
       return;
     }
 
-    const cards = validProducts.map(createProductCard);
-    productList.replaceChildren(...cards);
+    renderProducts(originalProducts);
     productMessage.classList.remove("is-error");
     productMessage.textContent = "";
   } catch (error) {
