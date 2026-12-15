@@ -93,7 +93,8 @@ function renderCart(products, update) {
 
     const removeButton = document.createElement("button");
     removeButton.type = "button";
-    removeButton.textContent = `${product.name} 삭제`;
+    removeButton.textContent = "X";
+    removeButton.setAttribute("aria-label", `${product.name} 삭제`);
     removeButton.addEventListener("click", () => {
       update(() => removeItem(state.cart, item.productId));
     });
