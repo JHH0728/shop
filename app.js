@@ -11,6 +11,7 @@ import { loadCart, saveCart } from "./storage.js";
 
 const productList = document.querySelector("#products");
 const productMessage = document.querySelector("#message");
+const productCount = document.querySelector("#count");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
 const cartList = document.querySelector("#cart");
@@ -58,6 +59,7 @@ function renderProducts(products, addProduct) {
     createProductCard(product, () => addProduct(product.id))
   );
   productList.replaceChildren(...cards);
+  productCount.textContent = `상품 ${products.length}개`;
 }
 
 function renderCart(products, update) {
@@ -177,6 +179,7 @@ async function showProducts() {
     });
 
     renderCart(originalProducts, update);
+    renderProducts(originalProducts, addProduct);
 
     if (originalProducts.length === 0) {
       productMessage.classList.remove("is-error");
@@ -184,7 +187,6 @@ async function showProducts() {
       return;
     }
 
-    renderProducts(originalProducts, addProduct);
     productMessage.classList.remove("is-error");
     productMessage.textContent = restoredCart.warning || "";
   } catch (error) {
