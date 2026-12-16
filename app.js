@@ -7,6 +7,7 @@ import {
   setQuantity,
   summarize,
 } from "./cart.js";
+import { loadCart, saveCart } from "./storage.js";
 
 const productList = document.querySelector("#products");
 const productMessage = document.querySelector("#message");
@@ -131,10 +132,13 @@ async function showProducts() {
       && Number.isInteger(product.price)
       && product.price >= 0
     );
+    const restoredCart = loadCart(localStorage, originalProducts);
+    state.cart = restoredCart.cart;
 
     function update(change) {
       try {
         state.cart = change();
+        saveCart(localStorage, state.cart);
       } catch (error) {
         productMessage.classList.add("is-error");
         productMessage.textContent = error instanceof RangeError
@@ -176,13 +180,13 @@ async function showProducts() {
 
     if (originalProducts.length === 0) {
       productMessage.classList.remove("is-error");
-      productMessage.textContent = "등록된 상품이 없습니다.";
+      productMessage.textContent = restoredCart.warning || "등록된 상품이 없습니다.";
       return;
     }
 
     renderProducts(originalProducts, addProduct);
     productMessage.classList.remove("is-error");
-    productMessage.textContent = "";
+    productMessage.textContent = restoredCart.warning || "";
   } catch (error) {
     productMessage.classList.add("is-error");
     productMessage.textContent = error instanceof Error
