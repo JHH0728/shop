@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadCart, saveCart, STORAGE_KEY } from "../storage.js";
+import { clearCart, loadCart, saveCart, STORAGE_KEY } from "../storage.js";
 
 const products = [
   { id: "P01", name: "머그컵", price: 12000 },
@@ -20,6 +20,11 @@ function createFakeStorage() {
         storedValue = String(value);
       }
     },
+    removeItem(key) {
+      if (key === STORAGE_KEY) {
+        storedValue = null;
+      }
+    },
   };
 }
 
@@ -35,6 +40,18 @@ test("저장한 장바구니를 그대로 복원", () => {
 
 test("저장값이 없으면 빈 장바구니", () => {
   const fakeStorage = createFakeStorage();
+
+  assert.deepEqual(loadCart(fakeStorage, products), {
+    cart: [],
+    warning: null,
+  });
+});
+
+test("로그아웃 시 저장된 장바구니를 비움", () => {
+  const fakeStorage = createFakeStorage();
+  saveCart(fakeStorage, [{ productId: "P01", quantity: 2 }]);
+
+  clearCart(fakeStorage);
 
   assert.deepEqual(loadCart(fakeStorage, products), {
     cart: [],

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f1">
+    <title>아이디 찾기 | 바람상점</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./account-recovery.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <a class="login-home-link" href="./login.html">로그인으로 돌아가기</a>
+    </header>
+
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="recovery-title">
+        <p class="eyebrow">ACCOUNT HELP</p>
+        <h1 id="recovery-title" aria-live="polite">아이디 찾기</h1>
+        <p class="login-intro" id="recovery-intro">가입할 때 입력한 이름과 연락처를 입력해 주세요.</p>
+
+        <div class="login-form" id="recovery-fields" role="group" aria-label="아이디 찾기 정보">
+          <label class="recovery-field" id="recovery-name-field" for="recovery-name">
+            이름
+            <input id="recovery-name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요">
+          </label>
+          <label class="recovery-field" id="recovery-phone-field" for="recovery-phone">
+            연락처
+            <input id="recovery-phone" type="tel" autocomplete="tel" placeholder="연락처를 입력해 주세요">
+          </label>
+          <label class="recovery-field" id="recovery-email-field" for="recovery-email" hidden>
+            이메일
+            <input id="recovery-email" type="email" autocomplete="email" placeholder="name@example.com">
+          </label>
+          <button class="login-submit" id="recovery-submit" type="button">아이디 찾기</button>
+        </div>
+
+        <div class="login-links">
+          <button class="login-text-button" id="recovery-toggle" type="button">비밀번호 찾기</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

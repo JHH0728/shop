@@ -1,5 +1,23 @@
 [
-  { "id": "P01", "name": "머그컵", "price": 12000, "image": "images/mug.png" },
-  { "id": "P02", "name": "에코백", "price": 18000, "image": "images/ecobag.png" },
-  { "id": "P03", "name": "노트", "price": 5000, "image": "images/note.png" }
+  {
+    "id": "P01",
+    "name": "머그컵",
+    "description": "손에 편안히 감기는 둥근 손잡이와\n커피와 차를 여유롭게 즐기는 넉넉한 크기\n매일의 식탁에 따뜻함을 더해요",
+    "price": 12000,
+    "image": "images/mug.png"
+  },
+  {
+    "id": "P02",
+    "name": "에코백",
+    "description": "가볍고 튼튼한 원단으로 매일 함께\n장보기와 산책에 필요한 소품을 쏙\n차분한 디자인으로 어디에나 잘 어울려요",
+    "price": 18000,
+    "image": "images/ecobag.png"
+  },
+  {
+    "id": "P03",
+    "name": "노트",
+    "description": "오늘의 생각과 계획을 차곡차곡 기록해요\n메모와 일정을 한눈에 정리하기 좋아요\n가방에 넣어 언제든 꺼내 쓰기 편해요",
+    "price": 5000,
+    "image": "images/note.png"
+  }
 ]

@@ -6,6 +6,10 @@ export function saveCart(storage, cart) {
   storage.setItem(STORAGE_KEY, JSON.stringify(cart));
 }
 
+export function clearCart(storage) {
+  storage.removeItem(STORAGE_KEY);
+}
+
 export function loadCart(storage, products) {
   let cart;
 

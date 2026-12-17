@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f1">
+    <title>회원가입 | 바람상점</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js"></script>
+    <script type="module" src="./signup.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+    </header>
+
+    <main class="login-main">
+      <section class="login-card" aria-labelledby="signup-title">
+        <p class="eyebrow">JOIN BARAME</p>
+        <h1 id="signup-title">회원가입</h1>
+        <p class="login-intro">바람상점과 함께 일상의 작은 발견을 시작해 보세요.</p>
+
+        <div class="login-form" role="group" aria-label="회원가입 정보">
+          <label for="signup-name">
+            이름
+            <input id="signup-name" type="text" autocomplete="name" maxlength="10" placeholder="이름을 입력해 주세요">
+          </label>
+          <label for="signup-nickname">
+            닉네임
+            <input id="signup-nickname" type="text" maxlength="20" placeholder="닉네임을 입력해 주세요">
+          </label>
+          <div class="signup-email-field">
+            <label for="signup-email">이메일</label>
+            <div class="signup-email-controls">
+              <input id="signup-email" type="email" autocomplete="email" maxlength="50" placeholder="name@example.com">
+              <button class="email-duplicate-button" id="check-email-button" type="button">중복 확인</button>
+            </div>
+          </div>
+          <label for="signup-password">
+            비밀번호
+            <input id="signup-password" type="password" autocomplete="new-password" maxlength="50" placeholder="비밀번호를 입력해 주세요">
+          </label>
+          <div class="signup-phone-field">
+            <label for="signup-phone">연락처</label>
+            <div class="signup-phone-controls">
+              <input id="signup-phone" type="tel" autocomplete="tel" maxlength="15" placeholder="연락처를 입력해 주세요">
+              <button class="phone-verify-button" type="button">인증번호 받기</button>
+            </div>
+            <p class="signup-phone-note">화면 초안이며 실제 인증번호는 발송되지 않습니다.</p>
+          </div>
+          <div class="signup-address-field">
+            <label for="signup-address">주소</label>
+            <div class="signup-address-controls">
+              <input id="signup-address" type="text" autocomplete="street-address" maxlength="200" placeholder="주소를 입력해 주세요">
+              <button class="address-search-button" id="open-address-search" type="button">주소 찾기</button>
+            </div>
+            <label for="signup-detail-address">상세주소</label>
+            <input id="signup-detail-address" type="text" autocomplete="address-line2" maxlength="200" placeholder="상세주소를 입력해 주세요">
+            <p class="signup-address-note" id="address-search-message" role="status" aria-live="polite"></p>
+          </div>
+          <button class="login-submit" id="signup-submit" type="button">회원가입</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
