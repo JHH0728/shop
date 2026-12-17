@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf5ed"/><stop offset="1" stop-color="#e7e0d6"/></linearGradient>
+    <linearGradient id="cork" x2="1"><stop stop-color="#a36c4f"/><stop offset=".45" stop-color="#e5be91"/><stop offset="1" stop-color="#b47759"/></linearGradient>
+    <linearGradient id="linen" y2="1"><stop stop-color="#fbefd9"/><stop offset=".6" stop-color="#ddc4a0"/><stop offset="1" stop-color="#ad8968"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="13"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="450" rx="172" ry="22" fill="#6c5e50" opacity=".24" filter="url(#shadow)"/>
+  <rect x="163" y="260" width="244" height="166" rx="34" fill="#95614a" transform="rotate(-9 163 260)"/>
+  <rect x="203" y="220" width="244" height="166" rx="34" fill="url(#cork)" transform="rotate(8 203 220)"/>
+  <rect x="169" y="209" width="248" height="168" rx="35" fill="url(#linen)" stroke="#b79978" stroke-width="4" transform="rotate(-3 169 209)"/>
+  <rect x="184" y="224" width="218" height="138" rx="28" fill="none" stroke="#f9f1e4" stroke-width="5" transform="rotate(-3 184 224)"/>
+  <ellipse cx="294" cy="295" rx="68" ry="45" fill="none" stroke="#bd9874" stroke-width="6" transform="rotate(-3 294 295)"/>
+  <path d="M209 246q91 20 172 0" fill="none" stroke="#fff" stroke-opacity=".64" stroke-width="7" stroke-linecap="round"/>
+</svg>

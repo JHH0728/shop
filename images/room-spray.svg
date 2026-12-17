@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf5ed"/><stop offset="1" stop-color="#e7dfd5"/></linearGradient>
+    <linearGradient id="bottle" x2="1"><stop stop-color="#8b604b" stop-opacity=".9"/><stop offset=".16" stop-color="#efc49e" stop-opacity=".9"/><stop offset=".45" stop-color="#d9a77d" stop-opacity=".78"/><stop offset=".74" stop-color="#f0d0aa" stop-opacity=".85"/><stop offset="1" stop-color="#96664c"/></linearGradient>
+    <linearGradient id="cap" x2="1"><stop stop-color="#685b4a"/><stop offset=".35" stop-color="#d0c0a3"/><stop offset=".7" stop-color="#a39275"/><stop offset="1" stop-color="#615746"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="482" rx="116" ry="23" fill="#655c51" opacity=".24" filter="url(#shadow)"/>
+  <path d="M260 205h80v50h-80z" fill="url(#cap)"/>
+  <path d="M300 201v-52h104v25h-79" fill="none" stroke="url(#cap)" stroke-width="19" stroke-linejoin="round"/>
+  <rect x="207" y="240" width="186" height="227" rx="34" fill="url(#bottle)" stroke="#a87959" stroke-width="4"/>
+  <path d="M226 262c-8 52-6 129 1 173M373 265c8 67 6 127-1 168" fill="none" stroke="#fff7ec" stroke-opacity=".8" stroke-width="9" stroke-linecap="round"/>
+  <rect x="231" y="297" width="138" height="103" rx="7" fill="#f4e9d8" stroke="#d6bd9c" stroke-width="3"/>
+  <path d="M255 329h90M271 355h58M279 378h42" stroke="#a87d5c" stroke-width="6" stroke-linecap="round"/>
+</svg>

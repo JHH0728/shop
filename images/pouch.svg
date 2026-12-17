@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf6ef"/><stop offset="1" stop-color="#e8e0d6"/></linearGradient>
+    <linearGradient id="fabric" x2="1"><stop stop-color="#566a59"/><stop offset=".18" stop-color="#9eaf91"/><stop offset=".5" stop-color="#c1cbb0"/><stop offset=".8" stop-color="#8a9b80"/><stop offset="1" stop-color="#566a59"/></linearGradient>
+    <linearGradient id="zip" y2="1"><stop stop-color="#f8e7c7"/><stop offset=".5" stop-color="#92856d"/><stop offset="1" stop-color="#efdfbf"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="478" rx="175" ry="25" fill="#685e53" opacity=".24" filter="url(#shadow)"/>
+  <path d="M163 230q0-24 29-28h216q26 3 30 28l30 189q6 51-45 63H180q-52-12-45-63z" fill="#526650"/>
+  <path d="M166 221q0-22 29-26h210q27 3 31 26l29 187q6 48-43 60H180q-50-12-44-60z" fill="url(#fabric)" stroke="#64745e" stroke-width="4"/>
+  <path d="M166 223q131 18 270 0" fill="none" stroke="url(#zip)" stroke-width="13"/>
+  <path d="M170 231q131 18 263 0" fill="none" stroke="#77765f" stroke-width="3" stroke-dasharray="4 7"/>
+  <path d="M286 220v-36q0-38 34-38t34 38v36" fill="none" stroke="#68765e" stroke-width="13"/>
+  <path d="M177 261c-7 73-3 129 7 171M426 260c10 72 11 126 2 170" fill="none" stroke="#e3ead7" stroke-opacity=".6" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="454" cy="222" r="12" fill="url(#zip)" stroke="#817a67" stroke-width="3"/>
+  <path d="M454 230l-20 37 26 9 18-34z" fill="#a3a58f" stroke="#69745f" stroke-width="3"/>
+</svg>

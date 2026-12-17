@@ -1,5 +1,9 @@
 import { filterProducts } from "./search.js";
 import {
+  filterProductsByCategory,
+  productCategories,
+} from "./product-categories.js";
+import {
   addItem,
   MAX_QTY,
   MIN_QTY,
@@ -14,6 +18,7 @@ const productMessage = document.querySelector("#message");
 const productCount = document.querySelector("#count");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
+const categoryFilters = document.querySelector("#category-filters");
 const cartList = document.querySelector("#cart");
 const cartSummary = document.querySelector("#summary");
 const cartSection = document.querySelector("#cart-section");
@@ -175,6 +180,27 @@ function renderProducts(products, addProduct) {
   productCount.textContent = `상품 ${products.length}개`;
 }
 
+function renderCategoryFilters(products, onSelect) {
+  const buttons = productCategories.map((category) => {
+    const button = document.createElement("button");
+    button.className = "category-filter";
+    button.type = "button";
+    button.dataset.category = category.id;
+    button.setAttribute("aria-pressed", "false");
+
+    const name = document.createElement("span");
+    name.textContent = category.name;
+    const count = document.createElement("span");
+    count.className = "category-filter-count";
+    count.textContent = `${filterProductsByCategory(products, category.id).length}개`;
+    button.append(name, count);
+    button.addEventListener("click", () => onSelect(category.id));
+    return button;
+  });
+
+  categoryFilters.replaceChildren(...buttons);
+}
+
 function renderCart(products, update) {
   const totals = summarize(state.cart, products);
   cartSummary.textContent = `소계 ${wonFormatter.format(totals.subtotal)}원 · 배송비 ${wonFormatter.format(totals.shipping)}원 · 합계 ${wonFormatter.format(totals.payable)}원`;
@@ -301,24 +327,46 @@ async function showProducts() {
       update(() => addItem(state.cart, productId, 1));
     }
 
-    searchInput.addEventListener("input", () => {
-      const filteredProducts = filterProducts(originalProducts, searchInput.value);
+    let selectedCategory = null;
+
+    function updateProductView() {
+      const categorizedProducts = selectedCategory === null
+        ? []
+        : filterProductsByCategory(originalProducts, selectedCategory);
+      const filteredProducts = filterProducts(categorizedProducts, searchInput.value);
       renderProducts(filteredProducts, addProduct);
       productMessage.classList.remove("is-error");
-      productMessage.textContent = filteredProducts.length === 0
-        ? "검색 결과가 없습니다. 검색 초기화를 눌러 전체 상품을 보세요."
-        : "";
+      productMessage.textContent = selectedCategory === null
+        ? "분류 버튼을 눌러 상품을 확인해 주세요."
+        : filteredProducts.length === 0
+          ? "검색 결과가 없습니다. 검색어나 분류를 바꿔 보세요."
+          : "";
+    }
+
+    renderCategoryFilters(originalProducts, (categoryId) => {
+      selectedCategory = categoryId;
+      for (const button of categoryFilters.querySelectorAll(".category-filter")) {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.category === selectedCategory)
+        );
+      }
+      updateProductView();
     });
+
+    searchInput.addEventListener("input", updateProductView);
 
     resetButton.addEventListener("click", () => {
       searchInput.value = "";
-      productMessage.classList.remove("is-error");
-      productMessage.textContent = "";
-      renderProducts(originalProducts, addProduct);
+      selectedCategory = null;
+      for (const button of categoryFilters.querySelectorAll(".category-filter")) {
+        button.setAttribute("aria-pressed", "false");
+      }
+      updateProductView();
     });
 
     renderCart(originalProducts, update);
-    renderProducts(originalProducts, addProduct);
+    updateProductView();
 
     if (originalProducts.length === 0) {
       productMessage.classList.remove("is-error");
@@ -326,8 +374,10 @@ async function showProducts() {
       return;
     }
 
-    productMessage.classList.remove("is-error");
-    productMessage.textContent = restoredCart.warning || "";
+    if (restoredCart.warning) {
+      productMessage.classList.remove("is-error");
+      productMessage.textContent = restoredCart.warning;
+    }
   } catch (error) {
     productMessage.classList.add("is-error");
     productMessage.textContent = error instanceof Error

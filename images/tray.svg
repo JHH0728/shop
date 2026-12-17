@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf6ef"/><stop offset="1" stop-color="#e8dfd3"/></linearGradient>
+    <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#e0b985"/><stop offset=".45" stop-color="#bd8958"/><stop offset="1" stop-color="#875838"/></linearGradient>
+    <linearGradient id="rim" x2="1"><stop stop-color="#956342"/><stop offset=".25" stop-color="#e0b884"/><stop offset=".7" stop-color="#ad774d"/><stop offset="1" stop-color="#805335"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="15"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="467" rx="201" ry="25" fill="#6c5e50" opacity=".24" filter="url(#shadow)"/>
+  <path d="M112 258q0-34 34-34h308q34 0 34 34v137q0 25-26 36l-141 52q-21 8-42 0l-141-52q-26-11-26-36z" fill="url(#rim)"/>
+  <path d="M125 259q0-25 27-25h296q27 0 27 25v99q0 18-21 26l-133 48q-21 8-42 0l-133-48q-21-8-21-26z" fill="url(#wood)" stroke="#956441" stroke-width="4"/>
+  <path d="M151 263h296M151 284q148 25 296 0M161 311q139 27 277 0M180 338q120 25 241 0" fill="none" stroke="#f1ce9e" stroke-opacity=".52" stroke-width="5" stroke-linecap="round"/>
+  <path d="M120 275v78q0 20 24 30M480 275v78q0 20-24 30" fill="none" stroke="#f6d5a5" stroke-opacity=".7" stroke-width="7"/>
+</svg>

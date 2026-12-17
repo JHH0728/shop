@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf6ef"/><stop offset="1" stop-color="#e7e0d6"/></linearGradient>
+    <linearGradient id="leather" x2="1"><stop stop-color="#813f36"/><stop offset=".25" stop-color="#c8735b"/><stop offset=".58" stop-color="#e5a078"/><stop offset=".84" stop-color="#b35e4e"/><stop offset="1" stop-color="#713d37"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="475" rx="87" ry="19" fill="#645a50" opacity=".24" filter="url(#shadow)"/>
+  <path d="M228 124h162v291l-81-59-81 59z" fill="#704139"/>
+  <path d="M220 115h162v291l-81-59-81 59z" fill="url(#leather)" stroke="#944e40" stroke-width="4"/>
+  <path d="M237 132h128v238l-64-46-64 46z" fill="none" stroke="#f0b18a" stroke-opacity=".7" stroke-width="4"/>
+  <path d="M259 195h85M259 226h85M259 257h67" stroke="#f1d7bc" stroke-opacity=".85" stroke-width="7" stroke-linecap="round"/>
+  <path d="M301 406v71" stroke="#8e4b3b" stroke-width="11"/>
+  <path d="M301 415v70" stroke="#d7a169" stroke-width="5"/>
+  <circle cx="301" cy="493" r="14" fill="#b46b48"/>
+  <path d="M243 135v217" stroke="#fff" stroke-opacity=".43" stroke-width="7"/>
+</svg>

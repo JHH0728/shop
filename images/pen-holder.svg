@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" y2="1"><stop stop-color="#faf6ef"/><stop offset="1" stop-color="#e8e1d7"/></linearGradient>
+    <linearGradient id="ceramic" x2="1"><stop stop-color="#895747"/><stop offset=".2" stop-color="#c98265"/><stop offset=".5" stop-color="#e7ad8a"/><stop offset=".8" stop-color="#bd7359"/><stop offset="1" stop-color="#814f43"/></linearGradient>
+    <linearGradient id="wood" x2="1"><stop stop-color="#685447"/><stop offset=".4" stop-color="#d2a16b"/><stop offset=".72" stop-color="#9a7151"/><stop offset="1" stop-color="#51463c"/></linearGradient>
+    <filter id="shadow"><feGaussianBlur stdDeviation="14"/></filter>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="490" rx="108" ry="22" fill="#665c52" opacity=".24" filter="url(#shadow)"/>
+  <path d="M239 275l-17-152q-2-18 14-20t19 17l19 156M292 263V95q0-20 17-20t17 20v171M347 269l26-145q3-18 20-14t13 20l-28 148" fill="url(#wood)" stroke="#74604b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M229 118l10-39 24 33M291 96l18-37 18 37M370 128l25-36 15 39" fill="#d0a76c" stroke="#8d6949" stroke-width="3"/>
+  <path d="M213 283h174l-15 162q-4 46-72 46t-72-46z" fill="#884f43"/>
+  <path d="M207 273h174l-14 162q-4 45-72 45t-72-45z" fill="url(#ceramic)" stroke="#985d49" stroke-width="4"/>
+  <ellipse cx="294" cy="273" rx="87" ry="25" fill="#f0bd98" stroke="#a6644e" stroke-width="4"/>
+  <ellipse cx="294" cy="273" rx="70" ry="17" fill="#725141"/>
+  <path d="M231 296c-9 47-6 101 2 145" fill="none" stroke="#ffe0c5" stroke-opacity=".6" stroke-width="9" stroke-linecap="round"/>
+</svg>

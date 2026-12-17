@@ -7,6 +7,34 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createDatabase, initializeSchema } from "../database.js";
 import { createShopServer } from "../server.js";
+import {
+  filterProductsByCategory,
+  productCategories,
+} from "../product-categories.js";
+
+test("상품 분류는 20개 상품을 빠짐없이 나누고 선택한 분류만 반환", () => {
+  const products = Array.from({ length: 20 }, (_, index) => ({
+    id: `P${String(index + 1).padStart(2, "0")}`,
+  }));
+  const categorizedIds = productCategories.flatMap(({ productIds }) => productIds);
+
+  assert.deepEqual(productCategories.map(({ name, productIds }) => [
+    name,
+    productIds.length,
+  ]), [
+    ["주방·테이블웨어", 6],
+    ["문구·데스크", 4],
+    ["외출·패션소품", 4],
+    ["홈·리빙", 6],
+  ]);
+  assert.equal(new Set(categorizedIds).size, 20);
+  assert.deepEqual(
+    productCategories.map(({ id }) => filterProductsByCategory(products, id).length),
+    [6, 4, 4, 6]
+  );
+  assert.equal(filterProductsByCategory(products, null).length, 20);
+  assert.throws(() => filterProductsByCategory(products, "unknown"), RangeError);
+});
 
 test("member 테이블은 길이와 이메일 중복을 제한하고 비밀번호 해시를 저장", () => {
   const database = new DatabaseSync(":memory:");
@@ -358,6 +386,42 @@ test("SQLite 상품 데이터를 API로 제공하고 정적 페이지를 안전�
     assert.match(appScript, /sessionStorage\.removeItem\("baram-member-nickname"\)/);
     assert.match(appScript, /cartSection\.hidden = !isLoggedIn/);
     assert.match(appScript, /if \(isLoggedIn\)/);
+    assert.match(appScript, /filterProductsByCategory/);
+    assert.match(appScript, /renderCategoryFilters/);
+    assert.match(appScript, /selectedCategory === null\s*\?\s*\[\]/);
+    assert.equal((await fetch(`${baseUrl}/product-categories.js`)).status, 200);
+    for (const imageName of [
+      "glass.svg",
+      "tray.svg",
+      "candle.svg",
+      "coaster.svg",
+      "vase.svg",
+      "keyring.svg",
+      "handkerchief.svg",
+      "plate.svg",
+      "teaspoon.svg",
+      "planter.svg",
+      "pouch.svg",
+      "lamp.svg",
+      "cushion.svg",
+      "bookmark.svg",
+      "soap-dish.svg",
+      "room-spray.svg",
+      "pen-holder.svg",
+    ]) {
+      const imageResponse = await fetch(`${baseUrl}/images/${imageName}`);
+      assert.equal(imageResponse.status, 200, imageName);
+      assert.match(imageResponse.headers.get("content-type"), /^image\/svg\+xml/);
+      assert.match(await imageResponse.text(), /<svg\b/);
+    }
+
+    assert.match(pageHtml, /id="category-filters" aria-label="상품 분류"/);
+    assert.ok(
+      pageHtml.indexOf('id="search"')
+      < pageHtml.indexOf('id="category-filters"')
+      && pageHtml.indexOf('id="category-filters"')
+      < pageHtml.indexOf('id="message"')
+    );
     assert.equal((pageHtml.match(/class="banner-slide(?: is-active)?"/g) ?? []).length, 3);
     assert.match(pageHtml, /images\/mug\.png/);
 

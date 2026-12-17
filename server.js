@@ -27,6 +27,7 @@ const staticFiles = new Map([
   ["/app.js", "app.js"],
   ["/cart.js", "cart.js"],
   ["/search.js", "search.js"],
+  ["/product-categories.js", "product-categories.js"],
   ["/storage.js", "storage.js"],
   ["/style.css", "style.css"],
 ]);
@@ -35,6 +36,7 @@ const contentTypes = new Map([
   [".js", "text/javascript; charset=utf-8"],
   [".css", "text/css; charset=utf-8"],
   [".png", "image/png"],
+  [".svg", "image/svg+xml"],
 ]);
 
 function sendText(response, statusCode, message) {
@@ -462,7 +464,7 @@ export function createShopServer(database = createDatabase()) {
     }
 
     let relativePath = staticFiles.get(pathname);
-    if (!relativePath && /^\/images\/[a-zA-Z0-9_-]+\.png$/.test(pathname)) {
+    if (!relativePath && /^\/images\/[a-zA-Z0-9_-]+\.(?:png|svg)$/.test(pathname)) {
       relativePath = pathname.slice(1);
     }
     if (!relativePath) {
