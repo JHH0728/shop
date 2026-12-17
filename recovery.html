@@ -11,7 +11,6 @@
   <body>
     <header class="site-header">
       <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
-      <a class="login-home-link" href="./login.html">로그인으로 돌아가기</a>
     </header>
 
     <main class="login-main">
@@ -33,11 +32,13 @@
             이메일
             <input id="recovery-email" type="email" autocomplete="email" placeholder="name@example.com">
           </label>
+          <p class="recovery-result" id="recovery-result" role="status" aria-live="polite" hidden></p>
           <button class="login-submit" id="recovery-submit" type="button">아이디 찾기</button>
         </div>
 
         <div class="login-links">
           <button class="login-text-button" id="recovery-toggle" type="button">비밀번호 찾기</button>
+          <a class="login-text-button" href="./login.html">로그인으로 돌아가기</a>
         </div>
       </section>
     </main>

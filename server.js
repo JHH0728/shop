@@ -22,6 +22,8 @@ const staticFiles = new Map([
   ["/signup.js", "signup.js"],
   ["/recovery.html", "recovery.html"],
   ["/account-recovery.js", "account-recovery.js"],
+  ["/password-reset.html", "password-reset.html"],
+  ["/password-reset.js", "password-reset.js"],
   ["/app.js", "app.js"],
   ["/cart.js", "cart.js"],
   ["/search.js", "search.js"],
@@ -233,6 +235,139 @@ async function checkMemberEmail(request, response, database) {
   }
 }
 
+async function recoverMemberId(request, response, database) {
+  const contentType = request.headers["content-type"] ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    sendJson(response, 415, { error: "JSON 형식으로 이름과 연락처를 보내야 합니다." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)
+      || typeof payload.name !== "string" || typeof payload.contact !== "string") {
+      throw new RequestError(400, "이름과 연락처를 입력해 주세요.");
+    }
+
+    const name = payload.name.trim();
+    const contact = payload.contact.trim();
+    if (!name || !contact) {
+      throw new RequestError(400, "이름과 연락처를 입력해 주세요.");
+    }
+    if (Array.from(name).length > 10 || Array.from(contact).length > 15) {
+      throw new RequestError(400, "이름과 연락처를 확인해 주세요.");
+    }
+
+    const member = database.getMemberIdForRecovery(name, contact);
+    if (!member) {
+      sendJson(response, 404, { error: "일치하는 회원 정보를 찾을 수 없습니다." });
+      return;
+    }
+
+    sendJson(response, 200, member);
+  } catch (error) {
+    if (error instanceof RequestError) {
+      sendJson(response, error.statusCode, { error: error.message });
+      return;
+    }
+
+    console.error("아이디 찾기 정보를 조회하지 못했습니다.", error);
+    sendJson(response, 500, { error: "아이디 찾기를 처리하지 못했습니다. 다시 시도해 주세요." });
+  }
+}
+
+function allowLocalPasswordReset(request, response) {
+  const remoteAddress = request.socket.remoteAddress;
+  const isLoopback = remoteAddress === "127.0.0.1"
+    || remoteAddress === "::1"
+    || remoteAddress === "::ffff:127.0.0.1";
+
+  if (process.env.NODE_ENV === "production" || !isLoopback) {
+    sendJson(response, 403, {
+      error: "비밀번호 재설정은 로컬 개발 환경에서만 사용할 수 있습니다.",
+    });
+    return false;
+  }
+
+  return true;
+}
+
+async function checkPasswordResetEmail(request, response, database) {
+  if (!allowLocalPasswordReset(request, response)) {
+    return;
+  }
+
+  const contentType = request.headers["content-type"] ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    sendJson(response, 415, { error: "JSON 형식으로 이메일을 보내야 합니다." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new RequestError(400, "이메일 정보 형식이 올바르지 않습니다.");
+    }
+
+    const email = normalizeEmail(payload.email);
+    if (!database.memberEmailExists(email)) {
+      sendJson(response, 404, { error: "가입된 이메일을 찾을 수 없습니다." });
+      return;
+    }
+
+    sendJson(response, 200, { email });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      sendJson(response, error.statusCode, { error: error.message });
+      return;
+    }
+
+    console.error("비밀번호 재설정 이메일을 확인하지 못했습니다.", error);
+    sendJson(response, 500, { error: "이메일 확인을 처리하지 못했습니다. 다시 시도해 주세요." });
+  }
+}
+
+async function resetMemberPassword(request, response, database) {
+  if (!allowLocalPasswordReset(request, response)) {
+    return;
+  }
+
+  const contentType = request.headers["content-type"] ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    sendJson(response, 415, { error: "JSON 형식으로 비밀번호 정보를 보내야 합니다." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)
+      || typeof payload.password !== "string" || payload.password.trim() === "") {
+      throw new RequestError(400, "새 비밀번호를 입력해 주세요.");
+    }
+
+    const email = normalizeEmail(payload.email);
+    if (Array.from(payload.password).length > 50) {
+      throw new RequestError(400, "비밀번호는 50자 이내로 입력해 주세요.");
+    }
+
+    const passwordHash = await hashPassword(payload.password);
+    if (!database.updateMemberPassword(email, passwordHash)) {
+      sendJson(response, 404, { error: "가입된 이메일을 찾을 수 없습니다." });
+      return;
+    }
+
+    sendJson(response, 200, { message: "비밀번호가 변경되었습니다." });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      sendJson(response, error.statusCode, { error: error.message });
+      return;
+    }
+
+    console.error("비밀번호를 변경하지 못했습니다.", error);
+    sendJson(response, 500, { error: "비밀번호 변경을 처리하지 못했습니다. 다시 시도해 주세요." });
+  }
+}
+
 async function loginMember(request, response, database) {
   const contentType = request.headers["content-type"] ?? "";
   if (!contentType.toLowerCase().startsWith("application/json")) {
@@ -281,6 +416,21 @@ export function createShopServer(database = createDatabase()) {
 
     if (pathname === "/api/members/check-email" && request.method === "POST") {
       await checkMemberEmail(request, response, database);
+      return;
+    }
+
+    if (pathname === "/api/members/recover-id" && request.method === "POST") {
+      await recoverMemberId(request, response, database);
+      return;
+    }
+
+    if (pathname === "/api/members/password-reset/check-email" && request.method === "POST") {
+      await checkPasswordResetEmail(request, response, database);
+      return;
+    }
+
+    if (pathname === "/api/members/password-reset" && request.method === "POST") {
+      await resetMemberPassword(request, response, database);
       return;
     }
 

@@ -83,6 +83,139 @@ test("기존 member 테이블에 nickname을 추가하고 이전 이름으로 �
   }
 });
 
+test("아이디 찾기는 같은 회원 행의 이름과 연락처가 일치할 때 이메일을 반환", async () => {
+  const database = createDatabase(":memory:");
+  database.createMember({
+    name: "홍길동",
+    nickname: "길동",
+    email: "member@example.com",
+    passwordHash: "scrypt-hash",
+    contact: "01012345678",
+    address: "서울시",
+  });
+  database.createMember({
+    name: "다른사람",
+    nickname: "다른",
+    email: "other@example.com",
+    passwordHash: "scrypt-hash",
+    contact: "01098765432",
+    address: "부산시",
+  });
+  const server = createShopServer(database);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  try {
+    const endpoint = `http://127.0.0.1:${server.address().port}/api/members/recover-id`;
+    const recoverId = (name, contact) => fetch(endpoint, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name, contact }),
+    });
+
+    const matchResponse = await recoverId("홍길동", "01012345678");
+    assert.equal(matchResponse.status, 200);
+    assert.deepEqual(await matchResponse.json(), {
+      name: "홍길동",
+      email: "member@example.com",
+    });
+
+    const mixedMemberValuesResponse = await recoverId("홍길동", "01098765432");
+    assert.equal(mixedMemberValuesResponse.status, 404);
+    assert.deepEqual(await mixedMemberValuesResponse.json(), {
+      error: "일치하는 회원 정보를 찾을 수 없습니다.",
+    });
+
+    const incompleteResponse = await recoverId("홍길동", " ");
+    assert.equal(incompleteResponse.status, 400);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+    database.close();
+  }
+});
+
+test("비밀번호 재설정 이메일을 확인하고 새 비밀번호 해시를 저장", async () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = "test";
+  const database = createDatabase(":memory:");
+  const server = createShopServer(database);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+
+  try {
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    const postJson = (path, body) => fetch(`${baseUrl}${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const memberResponse = await postJson("/api/members", {
+      name: "홍길동",
+      nickname: "길동",
+      email: "member@example.com",
+      password: "old-password",
+      contact: "01012345678",
+      address: "서울시 종로구",
+      detailAddress: "1층",
+    });
+    assert.equal(memberResponse.status, 201);
+
+    const checkEmailResponse = await postJson(
+      "/api/members/password-reset/check-email",
+      { email: "MEMBER@example.com" }
+    );
+    assert.equal(checkEmailResponse.status, 200);
+    assert.deepEqual(await checkEmailResponse.json(), { email: "member@example.com" });
+
+    const unknownEmailResponse = await postJson(
+      "/api/members/password-reset/check-email",
+      { email: "missing@example.com" }
+    );
+    assert.equal(unknownEmailResponse.status, 404);
+
+    const emptyPasswordResponse = await postJson("/api/members/password-reset", {
+      email: "member@example.com",
+      password: "  ",
+    });
+    assert.equal(emptyPasswordResponse.status, 400);
+
+    const resetResponse = await postJson("/api/members/password-reset", {
+      email: "MEMBER@example.com",
+      password: "new-password",
+    });
+    assert.equal(resetResponse.status, 200);
+    assert.deepEqual(await resetResponse.json(), { message: "비밀번호가 변경되었습니다." });
+
+    const login = (password) => postJson("/api/login", {
+      email: "member@example.com",
+      password,
+    });
+    assert.equal((await login("old-password")).status, 401);
+    const newPasswordLogin = await login("new-password");
+    assert.equal(newPasswordLogin.status, 200);
+    assert.deepEqual(await newPasswordLogin.json(), { nickname: "길동" });
+
+    process.env.NODE_ENV = "production";
+    const productionResetResponse = await postJson(
+      "/api/members/password-reset",
+      { email: "member@example.com", password: "blocked-password" }
+    );
+    assert.equal(productionResetResponse.status, 403);
+  } finally {
+    if (originalNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+    database.close();
+  }
+});
+
 test("회원가입 API는 필수 정보를 검증하고 해시와 결합 주소를 저장", async () => {
   const tempDirectory = mkdtempSync(join(tmpdir(), "baram-member-test-"));
   const databasePath = join(tempDirectory, "members.sqlite");
@@ -271,8 +404,23 @@ test("SQLite 상품 데이터를 API로 제공하고 정적 페이지를 안전�
     assert.equal(recoveryResponse.status, 200);
     const recoveryHtml = await recoveryResponse.text();
     assert.match(recoveryHtml, /아이디 찾기/);
-    assert.match(recoveryHtml, /id="recovery-toggle" type="button">비밀번호 찾기/);
+    assert.match(recoveryHtml, /id="recovery-result" role="status"/);
+    assert.ok(
+      recoveryHtml.indexOf('id="recovery-toggle" type="button">비밀번호 찾기')
+      < recoveryHtml.indexOf('href="./login.html">로그인으로 돌아가기')
+    );
+    assert.doesNotMatch(recoveryHtml, /class="login-home-link"/);
     assert.equal((await fetch(`${baseUrl}/account-recovery.js`)).status, 200);
+
+    const passwordResetResponse = await fetch(`${baseUrl}/password-reset.html`);
+    assert.equal(passwordResetResponse.status, 200);
+    const passwordResetHtml = await passwordResetResponse.text();
+    assert.match(passwordResetHtml, /id="reset-password-confirm"/);
+    assert.match(passwordResetHtml, /id="reset-submit" type="button">비밀번호 변경/);
+    assert.equal((await fetch(`${baseUrl}/password-reset.js`)).status, 200);
+    const passwordResetScript = await (await fetch(`${baseUrl}/password-reset.js`)).text();
+    assert.match(passwordResetScript, /로그인 하러가기/);
+    assert.match(passwordResetScript, /window\.location\.assign\("\.\/login\.html"\)/);
 
     const databaseResponse = await fetch(`${baseUrl}/data/shop.sqlite`);
     assert.equal(databaseResponse.status, 404);

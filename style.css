@@ -164,6 +164,14 @@ button.login-button {
   display: none;
 }
 
+.recovery-result {
+  margin: 18px 0;
+  color: var(--green);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .login-form input {
   width: 100%;
   min-height: 46px;

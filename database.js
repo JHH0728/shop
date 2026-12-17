@@ -113,12 +113,27 @@ export function createDatabase(
         WHERE lower(email) = ?
       `).get(email) ?? null;
     },
+    getMemberIdForRecovery(name, contact) {
+      return database.prepare(`
+        SELECT name, email
+        FROM member
+        WHERE name = ? AND contact = ?
+      `).get(name, contact) ?? null;
+    },
     memberEmailExists(email) {
       return Boolean(database.prepare(`
         SELECT 1
         FROM member
         WHERE lower(email) = ?
       `).get(email));
+    },
+    updateMemberPassword(email, passwordHash) {
+      const result = database.prepare(`
+        UPDATE member
+        SET password_hash = ?
+        WHERE lower(email) = ?
+      `).run(passwordHash, email);
+      return result.changes === 1;
     },
     createMember(member) {
       const result = database.prepare(`
