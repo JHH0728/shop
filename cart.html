@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f1">
+    <title>장바구니 | 바람상점</title>
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./cart-page.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="./index.html" aria-label="바람상점 홈">바람상점<span>.</span></a>
+      <div class="member-controls">
+        <button class="login-button" id="logout-button" type="button" hidden>로그아웃</button>
+      </div>
+    </header>
+
+    <main class="cart-page-main">
+      <div class="cart-page-heading">
+        <p class="eyebrow">YOUR EVERYDAY PICKS</p>
+        <h1 id="cart-title">장바구니</h1>
+        <p>담아둔 상품을 확인하고 수량을 변경할 수 있습니다.</p>
+      </div>
+      <p class="loading-message" id="cart-message" role="status"></p>
+      <section class="cart-section" id="cart-section" aria-label="장바구니 상품" hidden>
+        <ul id="cart"></ul>
+        <p id="summary"></p>
+        <p class="cart-shipping-note">*30,000원 부터는 배달비가 무료입니다.</p>
+      </section>
+      <a class="cart-continue-link" href="./index.html#product-section">쇼핑 계속하기</a>
+    </main>
+
+    <footer class="site-footer">
+      <a class="wordmark footer-wordmark" href="./index.html">바람상점<span>.</span></a>
+      <p>작은 물건, 가벼운 마음.</p>
+      <span>© 2026 BARAME SHOP</span>
+    </footer>
+  </body>
+</html>

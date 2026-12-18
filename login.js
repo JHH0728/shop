@@ -37,7 +37,6 @@ loginButton.addEventListener("click", async () => {
       throw new Error("로그인 응답에서 회원 닉네임을 확인하지 못했습니다.");
     }
 
-    sessionStorage.setItem("baram-member-nickname", result.nickname);
     window.location.assign("./index.html");
   } catch (error) {
     console.error("로그인 요청에 실패했습니다.", error);

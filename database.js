@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { isValidQuantity } from "./cart.js";
 
 const projectDirectory = dirname(fileURLToPath(import.meta.url));
 const defaultDatabasePath = resolve(projectDirectory, "data", "shop.sqlite");
@@ -19,6 +20,7 @@ function isValidProduct(product) {
 }
 
 export function initializeSchema(database) {
+  database.exec("PRAGMA foreign_keys = ON");
   database.exec(`
     CREATE TABLE IF NOT EXISTS products (
       id TEXT PRIMARY KEY,
@@ -35,7 +37,21 @@ export function initializeSchema(database) {
       password_hash TEXT NOT NULL,
       contact VARCHAR(15) NOT NULL CHECK (length(contact) <= 15),
       address VARCHAR(200) NOT NULL CHECK (length(address) <= 200)
+    );
+
+    CREATE TABLE IF NOT EXISTS bag (
+      email VARCHAR(50) NOT NULL CHECK (length(email) <= 50),
+      product VARCHAR(10) NOT NULL CHECK (length(product) <= 10),
+      count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 99),
+      PRIMARY KEY (email, product),
+      FOREIGN KEY (email) REFERENCES member(email) ON DELETE CASCADE
     )
+  `);
+
+  database.exec(`
+    UPDATE products
+    SET image = substr(image, 1, length(image) - 4) || '.png'
+    WHERE image GLOB 'images/*.svg'
   `);
 
   const memberColumns = database.prepare("PRAGMA table_info(member)").all();
@@ -46,6 +62,27 @@ export function initializeSchema(database) {
       UPDATE member SET nickname = substr(name, 1, 20) WHERE nickname = ''
     `);
   }
+
+  database.exec(`
+    CREATE TRIGGER IF NOT EXISTS member_nickname_unique_insert
+    BEFORE INSERT ON member
+    WHEN EXISTS (
+      SELECT 1 FROM member WHERE nickname = NEW.nickname
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'duplicate nickname');
+    END;
+
+    CREATE TRIGGER IF NOT EXISTS member_nickname_unique_update
+    BEFORE UPDATE OF nickname ON member
+    WHEN EXISTS (
+      SELECT 1 FROM member
+      WHERE nickname = NEW.nickname AND rowid != OLD.rowid
+    )
+    BEGIN
+      SELECT RAISE(ABORT, 'duplicate nickname');
+    END;
+  `);
 }
 
 export function createDatabase(
@@ -106,11 +143,91 @@ export function createDatabase(
         ORDER BY id
       `).all();
     },
+    getBag(email) {
+      return database.prepare(`
+        SELECT products.id, products.name, products.price,
+          products.image, bag.count AS quantity
+        FROM bag
+        JOIN products ON products.name = bag.product
+        WHERE bag.email = ?
+        ORDER BY products.id
+      `).all(email);
+    },
+    addBagItem(email, productId, quantity) {
+      if (!isValidQuantity(quantity)) {
+        throw new RangeError(`허용되지 않는 수량: ${quantity}`);
+      }
+
+      const product = database.prepare(`
+        SELECT name FROM products WHERE id = ?
+      `).get(productId);
+      if (!product) {
+        throw new Error(`상품을 찾을 수 없습니다: ${productId}`);
+      }
+      if (Array.from(product.name).length > 10) {
+        throw new RangeError("상품명은 10자 이내여야 장바구니에 담을 수 있습니다.");
+      }
+
+      const existing = database.prepare(`
+        SELECT count FROM bag WHERE email = ? AND product = ?
+      `).get(email, product.name);
+      if (existing && !isValidQuantity(existing.count + quantity)) {
+        throw new RangeError(`허용되지 않는 수량: ${existing.count + quantity}`);
+      }
+
+      database.prepare(`
+        INSERT INTO bag (email, product, count)
+        VALUES (?, ?, ?)
+        ON CONFLICT(email, product)
+        DO UPDATE SET count = bag.count + excluded.count
+      `).run(email, product.name, quantity);
+    },
+    setBagItemQuantity(email, productId, quantity) {
+      if (!isValidQuantity(quantity)) {
+        throw new RangeError(`허용되지 않는 수량: ${quantity}`);
+      }
+
+      const product = database.prepare(`
+        SELECT name FROM products WHERE id = ?
+      `).get(productId);
+      if (!product) {
+        throw new Error(`상품을 찾을 수 없습니다: ${productId}`);
+      }
+      if (Array.from(product.name).length > 10) {
+        throw new RangeError("상품명은 10자 이내여야 장바구니에 담을 수 있습니다.");
+      }
+
+      database.prepare(`
+        INSERT INTO bag (email, product, count)
+        VALUES (?, ?, ?)
+        ON CONFLICT(email, product)
+        DO UPDATE SET count = excluded.count
+      `).run(email, product.name, quantity);
+    },
+    removeBagItem(email, productId) {
+      const product = database.prepare(`
+        SELECT name FROM products WHERE id = ?
+      `).get(productId);
+      if (!product) {
+        throw new Error(`상품을 찾을 수 없습니다: ${productId}`);
+      }
+
+      database.prepare(`
+        DELETE FROM bag WHERE email = ? AND product = ?
+      `).run(email, product.name);
+    },
     getMemberForLogin(email) {
       return database.prepare(`
-        SELECT password_hash AS passwordHash, nickname
+        SELECT password_hash AS passwordHash, nickname, email
         FROM member
         WHERE lower(email) = ?
+      `).get(email) ?? null;
+    },
+    getMemberSession(email) {
+      return database.prepare(`
+        SELECT email, nickname
+        FROM member
+        WHERE email = ?
       `).get(email) ?? null;
     },
     getMemberIdForRecovery(name, contact) {
@@ -127,6 +244,13 @@ export function createDatabase(
         WHERE lower(email) = ?
       `).get(email));
     },
+    memberNicknameExists(nickname) {
+      return Boolean(database.prepare(`
+        SELECT 1
+        FROM member
+        WHERE nickname = ?
+      `).get(nickname));
+    },
     updateMemberPassword(email, passwordHash) {
       const result = database.prepare(`
         UPDATE member
@@ -136,19 +260,33 @@ export function createDatabase(
       return result.changes === 1;
     },
     createMember(member) {
-      const result = database.prepare(`
-        INSERT INTO member (name, nickname, email, password_hash, contact, address)
-        VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(email) DO NOTHING
-      `).run(
-        member.name,
-        member.nickname,
-        member.email,
-        member.passwordHash,
-        member.contact,
-        member.address
-      );
-      return result.changes === 1;
+      if (this.memberEmailExists(member.email)) {
+        return false;
+      }
+      if (this.memberNicknameExists(member.nickname)) {
+        return false;
+      }
+
+      try {
+        const result = database.prepare(`
+          INSERT INTO member (name, nickname, email, password_hash, contact, address)
+          VALUES (?, ?, ?, ?, ?, ?)
+          ON CONFLICT(email) DO NOTHING
+        `).run(
+          member.name,
+          member.nickname,
+          member.email,
+          member.passwordHash,
+          member.contact,
+          member.address
+        );
+        return result.changes === 1;
+      } catch (error) {
+        if (error instanceof Error && error.message.includes("duplicate nickname")) {
+          return false;
+        }
+        throw error;
+      }
     },
     close() {
       database.close();

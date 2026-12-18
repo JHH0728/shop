@@ -13,9 +13,12 @@ import { createDatabase } from "./database.js";
 const projectDirectory = dirname(fileURLToPath(import.meta.url));
 const scrypt = promisify(scryptCallback);
 const maxRequestBodySize = 16 * 1024;
+const sessionCookieName = "baram-session";
+const sessionLifetimeMs = 7 * 24 * 60 * 60 * 1000;
 const staticFiles = new Map([
   ["/", "index.html"],
   ["/index.html", "index.html"],
+  ["/cart.html", "cart.html"],
   ["/login.html", "login.html"],
   ["/login.js", "login.js"],
   ["/signup.html", "signup.html"],
@@ -25,6 +28,7 @@ const staticFiles = new Map([
   ["/password-reset.html", "password-reset.html"],
   ["/password-reset.js", "password-reset.js"],
   ["/app.js", "app.js"],
+  ["/cart-page.js", "cart-page.js"],
   ["/cart.js", "cart.js"],
   ["/search.js", "search.js"],
   ["/product-categories.js", "product-categories.js"],
@@ -61,6 +65,49 @@ class RequestError extends Error {
     super(message);
     this.statusCode = statusCode;
   }
+}
+
+function getCookieValue(request, name) {
+  const cookie = request.headers.cookie
+    ?.split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`));
+  return cookie?.slice(name.length + 1) ?? null;
+}
+
+function getSessionEmail(request, sessions) {
+  const token = getCookieValue(request, sessionCookieName);
+  if (!token) {
+    return null;
+  }
+
+  const session = sessions.get(token);
+  if (!session) {
+    return null;
+  }
+  if (session.expiresAt <= Date.now()) {
+    sessions.delete(token);
+    return null;
+  }
+
+  return session.email;
+}
+
+function sessionCookie(token, maxAge) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  return `${sessionCookieName}=${token}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+
+function clearSession(request, response, sessions) {
+  const token = getCookieValue(request, sessionCookieName);
+  if (token) {
+    sessions.delete(token);
+  }
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  response.setHeader(
+    "set-cookie",
+    `${sessionCookieName}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${secure}`
+  );
 }
 
 function readJsonBody(request) {
@@ -118,12 +165,17 @@ function validateMember(payload) {
     throw new RequestError(400, "모든 정보를 채워야 합니다.");
   }
 
+  const contactSuffix = payload.contact.trim();
+  if (!/^\d{8}$/.test(contactSuffix)) {
+    throw new RequestError(400, "연락처는 010 뒤 8자리 숫자로 입력해 주세요.");
+  }
+
   const member = {
     name: payload.name.trim(),
-    nickname: payload.nickname.trim(),
+    nickname: normalizeNickname(payload.nickname),
     email: normalizeEmail(payload.email),
     password: payload.password,
-    contact: payload.contact.trim(),
+    contact: `010${contactSuffix}`,
     address: `${payload.address.trim()} ${payload.detailAddress.trim()}`,
   };
   const length = (value) => Array.from(value).length;
@@ -136,7 +188,6 @@ function validateMember(payload) {
     || length(member.address) > 200) {
     throw new RequestError(400, "입력값의 글자 수 제한을 확인해 주세요.");
   }
-
   return member;
 }
 
@@ -151,6 +202,15 @@ function normalizeEmail(value) {
   }
 
   return email;
+}
+
+function normalizeNickname(value) {
+  if (typeof value !== "string" || value.trim() === ""
+    || Array.from(value.trim()).length > 20) {
+    throw new RequestError(400, "닉네임을 20자 이내로 입력해 주세요.");
+  }
+
+  return value.trim();
 }
 
 async function hashPassword(password) {
@@ -188,6 +248,15 @@ async function createMember(request, response, database) {
 
   try {
     const member = validateMember(await readJsonBody(request));
+    if (database.memberEmailExists(member.email)) {
+      sendJson(response, 409, { error: "이미 가입된 이메일입니다." });
+      return;
+    }
+    if (database.memberNicknameExists(member.nickname)) {
+      sendJson(response, 409, { error: "이미 사용중인 닉네임입니다." });
+      return;
+    }
+
     const passwordHash = await hashPassword(member.password);
     const created = database.createMember({
       ...member,
@@ -195,7 +264,10 @@ async function createMember(request, response, database) {
     });
 
     if (!created) {
-      sendJson(response, 409, { error: "이미 가입된 이메일입니다." });
+      const error = database.memberEmailExists(member.email)
+        ? "이미 가입된 이메일입니다."
+        : "이미 사용중인 닉네임입니다.";
+      sendJson(response, 409, { error });
       return;
     }
 
@@ -234,6 +306,34 @@ async function checkMemberEmail(request, response, database) {
 
     console.error("이메일 중복 여부를 확인하지 못했습니다.", error);
     sendJson(response, 500, { error: "이메일 중복 확인을 처리하지 못했습니다." });
+  }
+}
+
+async function checkMemberNickname(request, response, database) {
+  const contentType = request.headers["content-type"] ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    sendJson(response, 415, { error: "JSON 형식으로 닉네임을 보내야 합니다." });
+    return;
+  }
+
+  try {
+    const payload = await readJsonBody(request);
+    if (payload === null || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new RequestError(400, "닉네임 정보 형식이 올바르지 않습니다.");
+    }
+
+    const nickname = normalizeNickname(payload.nickname);
+    sendJson(response, 200, {
+      available: !database.memberNicknameExists(nickname),
+    });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      sendJson(response, error.statusCode, { error: error.message });
+      return;
+    }
+
+    console.error("닉네임 중복 여부를 확인하지 못했습니다.", error);
+    sendJson(response, 500, { error: "닉네임 중복 확인을 처리하지 못했습니다." });
   }
 }
 
@@ -370,7 +470,7 @@ async function resetMemberPassword(request, response, database) {
   }
 }
 
-async function loginMember(request, response, database) {
+async function loginMember(request, response, database, sessions) {
   const contentType = request.headers["content-type"] ?? "";
   if (!contentType.toLowerCase().startsWith("application/json")) {
     sendJson(response, 415, { error: "JSON 형식으로 로그인 정보를 보내야 합니다." });
@@ -396,6 +496,15 @@ async function loginMember(request, response, database) {
       return;
     }
 
+    const previousToken = getCookieValue(request, sessionCookieName);
+    if (previousToken) {
+      sessions.delete(previousToken);
+    }
+
+    const token = randomBytes(32).toString("base64url");
+    const expiresAt = Date.now() + sessionLifetimeMs;
+    sessions.set(token, { email: member.email, expiresAt });
+    response.setHeader("set-cookie", sessionCookie(token, sessionLifetimeMs / 1000));
     sendJson(response, 200, { nickname: member.nickname });
   } catch (error) {
     if (error instanceof RequestError) {
@@ -408,16 +517,122 @@ async function loginMember(request, response, database) {
   }
 }
 
+async function handleBagRequest(request, response, database, sessions, pathname) {
+  const email = getSessionEmail(request, sessions);
+  if (!email) {
+    sendJson(response, 401, { error: "장바구니를 이용하려면 로그인해 주세요." });
+    return;
+  }
+
+  try {
+    if (request.method === "GET" && pathname === "/api/bag") {
+      sendJson(response, 200, { items: database.getBag(email) });
+      return;
+    }
+
+    if ((request.method === "POST" || request.method === "PUT")
+      && pathname === "/api/bag/items") {
+      const contentType = request.headers["content-type"] ?? "";
+      if (!contentType.toLowerCase().startsWith("application/json")) {
+        throw new RequestError(415, "JSON 형식으로 장바구니 정보를 보내야 합니다.");
+      }
+
+      const payload = await readJsonBody(request);
+      if (payload === null || typeof payload !== "object" || Array.isArray(payload)
+        || typeof payload.productId !== "string"
+        || !Number.isInteger(payload.quantity)) {
+        throw new RequestError(400, "장바구니 상품 정보 형식이 올바르지 않습니다.");
+      }
+
+      if (request.method === "POST") {
+        database.addBagItem(email, payload.productId, payload.quantity);
+      } else {
+        database.setBagItemQuantity(email, payload.productId, payload.quantity);
+      }
+      sendJson(response, 200, { items: database.getBag(email) });
+      return;
+    }
+
+    const itemPath = /^\/api\/bag\/items\/([^/]+)$/.exec(pathname);
+    if (request.method === "DELETE" && itemPath) {
+      let productId;
+      try {
+        productId = decodeURIComponent(itemPath[1]);
+      } catch {
+        throw new RequestError(400, "상품 정보 형식이 올바르지 않습니다.");
+      }
+
+      database.removeBagItem(email, productId);
+      sendJson(response, 200, { items: database.getBag(email) });
+      return;
+    }
+
+    response.setHeader("allow", "GET, POST, PUT, DELETE");
+    sendJson(response, 405, { error: "Method Not Allowed" });
+  } catch (error) {
+    if (error instanceof RequestError) {
+      sendJson(response, error.statusCode, { error: error.message });
+      return;
+    }
+    if (error instanceof RangeError) {
+      sendJson(response, 400, { error: error.message });
+      return;
+    }
+    if (error instanceof Error && error.message.startsWith("상품을 찾을 수 없습니다:")) {
+      sendJson(response, 404, { error: error.message });
+      return;
+    }
+
+    console.error("장바구니를 처리하지 못했습니다.", error);
+    sendJson(response, 500, { error: "장바구니를 처리하지 못했습니다. 다시 시도해 주세요." });
+  }
+}
+
 export function createShopServer(database = createDatabase()) {
+  const sessions = new Map();
   return createServer(async (request, response) => {
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
     if (pathname === "/api/login" && request.method === "POST") {
-      await loginMember(request, response, database);
+      await loginMember(request, response, database, sessions);
+      return;
+    }
+
+    if (pathname === "/api/logout" && request.method === "POST") {
+      clearSession(request, response, sessions);
+      sendJson(response, 200, { message: "로그아웃되었습니다." });
+      return;
+    }
+
+    if (pathname === "/api/session" && request.method === "GET") {
+      try {
+        const email = getSessionEmail(request, sessions);
+        const member = email ? database.getMemberSession(email) : null;
+        if (!member) {
+          sendJson(response, 401, { error: "로그인이 필요합니다." });
+          return;
+        }
+        sendJson(response, 200, member);
+      } catch (error) {
+        console.error("로그인 정보를 확인하지 못했습니다.", error);
+        sendJson(response, 500, { error: "로그인 정보를 확인하지 못했습니다." });
+      }
+      return;
+    }
+
+    if (pathname === "/api/bag"
+      || pathname === "/api/bag/items"
+      || pathname.startsWith("/api/bag/items/")) {
+      await handleBagRequest(request, response, database, sessions, pathname);
       return;
     }
 
     if (pathname === "/api/members/check-email" && request.method === "POST") {
       await checkMemberEmail(request, response, database);
+      return;
+    }
+
+    if (pathname === "/api/members/check-nickname" && request.method === "POST") {
+      await checkMemberNickname(request, response, database);
       return;
     }
 

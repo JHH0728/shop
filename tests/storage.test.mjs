@@ -47,7 +47,7 @@ test("저장값이 없으면 빈 장바구니", () => {
   });
 });
 
-test("로그아웃 시 저장된 장바구니를 비움", () => {
+test("clearCart는 저장된 장바구니를 비움", () => {
   const fakeStorage = createFakeStorage();
   saveCart(fakeStorage, [{ productId: "P01", quantity: 2 }]);
 

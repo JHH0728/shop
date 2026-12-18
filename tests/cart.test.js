@@ -1,7 +1,16 @@
 // tests/cart.test.mjs : 장바구니와 가격 계산 테스트  
 import test from 'node:test';  
 import assert from 'node:assert/strict';  
-import { addItem, setQuantity, removeItem, total, summarize, shippingFee } from '../cart.js';
+import { addItem, clampQuantity, setQuantity, removeItem, total, summarize, shippingFee } from '../cart.js';
+
+test('수량 입력은 허용 범위인 1~99로 제한', () => {
+  assert.equal(clampQuantity(0), 1);
+  assert.equal(clampQuantity(-5), 1);
+  assert.equal(clampQuantity(100), 99);
+  assert.equal(clampQuantity(1), 1);
+  assert.equal(clampQuantity(99), 99);
+  assert.equal(clampQuantity(Number.NaN), 1);
+});
 
 test('같은 상품을 다시 담으면 수량이 더해짐', () => {  
   let cart = addItem([], 'P01', 1);  

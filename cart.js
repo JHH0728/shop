@@ -7,6 +7,14 @@ export function isValidQuantity(qty) {
   return Number.isInteger(qty) && qty >= MIN_QTY && qty <= MAX_QTY;
 }
 
+export function clampQuantity(qty) {
+  if (!Number.isFinite(qty)) {
+    return MIN_QTY;
+  }
+
+  return Math.min(MAX_QTY, Math.max(MIN_QTY, qty));
+}
+
 function assertValidQuantity(qty) {
   if (!isValidQuantity(qty)) {
     throw new RangeError(`허용되지 않는 수량: ${qty}`);

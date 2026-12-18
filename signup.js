@@ -7,8 +7,10 @@ const emailInput = document.querySelector("#signup-email");
 const passwordInput = document.querySelector("#signup-password");
 const contactInput = document.querySelector("#signup-phone");
 const detailAddressInput = document.querySelector("#signup-detail-address");
+const checkNicknameButton = document.querySelector("#check-nickname-button");
 const checkEmailButton = document.querySelector("#check-email-button");
 const signupButton = document.querySelector("#signup-submit");
+let verifiedNickname = "";
 let verifiedEmail = "";
 
 addressInput.addEventListener("input", () => {
@@ -17,6 +19,52 @@ addressInput.addEventListener("input", () => {
 
 emailInput.addEventListener("input", () => {
   verifiedEmail = "";
+});
+
+nicknameInput.addEventListener("input", () => {
+  verifiedNickname = "";
+});
+
+contactInput.addEventListener("input", () => {
+  contactInput.value = contactInput.value.replace(/\D/g, "").slice(0, 8);
+});
+
+checkNicknameButton.addEventListener("click", async () => {
+  const nickname = nicknameInput.value.trim();
+  if (!nickname || Array.from(nickname).length > 20) {
+    window.alert("닉네임을 20자 이내로 입력해 주세요.");
+    nicknameInput.focus();
+    return;
+  }
+
+  checkNicknameButton.disabled = true;
+  try {
+    const response = await fetch("/api/members/check-nickname", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ nickname }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      window.alert(result.error ?? "닉네임 중복 확인을 처리하지 못했습니다.");
+      return;
+    }
+
+    if (result.available) {
+      verifiedNickname = nickname;
+      window.alert("사용 가능한 닉네임입니다");
+      return;
+    }
+
+    verifiedNickname = "";
+    window.alert("이미 사용중인 닉네임입니다");
+  } catch (error) {
+    console.error("닉네임 중복 확인 요청에 실패했습니다.", error);
+    window.alert("닉네임 중복 확인을 처리하지 못했습니다. 다시 시도해 주세요.");
+  } finally {
+    checkNicknameButton.disabled = false;
+  }
 });
 
 checkEmailButton.addEventListener("click", async () => {
@@ -113,9 +161,21 @@ signupButton.addEventListener("click", async () => {
     return;
   }
 
+  if (!/^\d{8}$/.test(contactInput.value.trim())) {
+    window.alert("연락처 나머지 8자리를 입력해 주세요.");
+    contactInput.focus();
+    return;
+  }
+
   if (!emailInput.checkValidity()) {
     window.alert("이메일 주소를 확인해 주세요.");
     emailInput.focus();
+    return;
+  }
+
+  if (verifiedNickname !== nicknameInput.value.trim()) {
+    window.alert("닉네임 중복 확인을 해주세요");
+    checkNicknameButton.focus();
     return;
   }
 
