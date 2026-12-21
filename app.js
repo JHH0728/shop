@@ -11,6 +11,7 @@ import {
 const productList = document.querySelector("#products");
 const productMessage = document.querySelector("#message");
 const productCount = document.querySelector("#count");
+const productSection = document.querySelector("#product-section");
 const searchInput = document.querySelector("#search");
 const resetButton = document.querySelector("#reset");
 const categoryFilters = document.querySelector("#category-filters");
@@ -492,10 +493,16 @@ async function showProducts() {
     let selectedCategory = null;
     let searchScrollTimer = null;
 
-    function scrollToProductResults() {
-      const target = categoryCarousel.hidden ? productMessage : categoryCarousel;
-      const targetTop = target.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: Math.max(0, targetTop - 120), behavior: "smooth" });
+    function clearSelectedCategory() {
+      selectedCategory = null;
+      for (const button of categoryFilters.querySelectorAll(".category-filter")) {
+        button.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    function scrollToProductSection() {
+      const targetTop = productSection.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
     }
 
     function updateProductView() {
@@ -535,6 +542,11 @@ async function showProducts() {
     }
 
     renderCategoryFilters(originalProducts, (categoryId) => {
+      searchInput.value = "";
+      if (searchScrollTimer !== null) {
+        window.clearTimeout(searchScrollTimer);
+        searchScrollTimer = null;
+      }
       selectedCategory = selectedCategory === categoryId ? null : categoryId;
       for (const button of categoryFilters.querySelectorAll(".category-filter")) {
         button.setAttribute(
@@ -544,11 +556,12 @@ async function showProducts() {
       }
       updateProductView();
       if (selectedCategory !== null) {
-        scrollToProductResults();
+        scrollToProductSection();
       }
     });
 
     searchInput.addEventListener("input", () => {
+      clearSelectedCategory();
       const hasSearchTerm = searchInput.value.trim().length > 0;
       updateProductView();
 
@@ -560,7 +573,7 @@ async function showProducts() {
       if (hasSearchTerm) {
         searchScrollTimer = window.setTimeout(() => {
           searchScrollTimer = null;
-          scrollToProductResults();
+          scrollToProductSection();
         }, 250);
       }
     });
@@ -571,10 +584,7 @@ async function showProducts() {
         window.clearTimeout(searchScrollTimer);
         searchScrollTimer = null;
       }
-      selectedCategory = null;
-      for (const button of categoryFilters.querySelectorAll(".category-filter")) {
-        button.setAttribute("aria-pressed", "false");
-      }
+      clearSelectedCategory();
       updateProductView();
     });
 

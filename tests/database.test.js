@@ -544,6 +544,10 @@ test("SQLite 상품 데이터를 API로 제공하고 정적 페이지를 안전�
     assert.match(appScript, /if \(isLoggedIn\)/);
     assert.match(appScript, /filterProductsByCategory/);
     assert.match(appScript, /renderCategoryFilters/);
+    assert.match(appScript, /function clearSelectedCategory\(\) \{\s*selectedCategory = null;\s*for \(const button of categoryFilters\.querySelectorAll\("\.category-filter"\)\) \{\s*button\.setAttribute\("aria-pressed", "false"\);/);
+    assert.match(appScript, /searchInput\.addEventListener\("input", \(\) => \{\s*clearSelectedCategory\(\);/);
+    assert.match(appScript, /renderCategoryFilters\(originalProducts, \(categoryId\) => \{\s*searchInput\.value = "";\s*if \(searchScrollTimer !== null\) \{\s*window\.clearTimeout\(searchScrollTimer\);\s*searchScrollTimer = null;/);
+    assert.match(appScript, /function scrollToProductSection\(\) \{\s*const targetTop = productSection\.getBoundingClientRect\(\)\.top \+ window\.scrollY;\s*window\.scrollTo\(\{ top: Math\.max\(0, targetTop\), behavior: "smooth" \}\);/);
     assert.match(appScript, /const shouldShowCarousel = selectedCategory !== null \|\| hasSearchTerm/);
     assert.match(appScript, /if \(shouldShowCarousel\)\s*\{\s*renderCategoryCarousel\(filteredProducts,\s*async\s*\(/);
     assert.match(appScript, /onBuy\(product\.id, quantity\)/);
